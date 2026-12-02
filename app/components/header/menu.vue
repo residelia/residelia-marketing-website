@@ -15,7 +15,7 @@
             <nav class="wsmenu clearfix">
                 <ul class="wsmenu-list nav-theme">
                     <!-- PRODUCTOS -->
-                    <li class="mg_link" aria-haspopup="true" :class="{ open: state.isOpen[0] }" @mouseenter="state.isOpen[0] = true" @mouseleave="state.isOpen[0] = false">
+                    <li v-if="mainStore.menu.products.title" class="mg_link" aria-haspopup="true" :class="{ open: state.isOpen[0] }" @mouseenter="state.isOpen[0] = true" @mouseleave="state.isOpen[0] = false">
                         <span class="wsmenu-click" @click="toggle(0)"><i class="wsmenu-arrow"></i></span>
                         <NuxtLink to="#" class="h-link" v-follow >{{ mainStore.menu.products.title.find(l => l._key === locale).value }} <span class="wsarrow"></span></NuxtLink>
                         <div v-show="state.isOpen[0]" class="wsmegamenu w-75 clearfix">
@@ -42,7 +42,7 @@
                     <!-- END PRODUCTOS -->
 
                     <!-- SOLUCIONES -->
-                    <li aria-haspopup="true" class="mg_link" :class="{ open: state.isOpen[1] }" @mouseenter="state.isOpen[1] = true" @mouseleave="state.isOpen[1] = false">
+                    <li v-if="mainStore.menu.solutions.title" aria-haspopup="true" class="mg_link" :class="{ open: state.isOpen[1] }" @mouseenter="state.isOpen[1] = true" @mouseleave="state.isOpen[1] = false">
                         <span class="wsmenu-click" @click="toggle(1)"><i class="wsmenu-arrow"></i></span>
                         <NuxtLink to="#" class="h-link" v-follow >{{ mainStore.menu.solutions.title.find(l => l._key === locale).value }} <span class="wsarrow"></span></NuxtLink>
                         <div v-show="state.isOpen[1]" class="wsmegamenu w-75 clearfix">

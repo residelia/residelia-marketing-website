@@ -74,18 +74,14 @@ export const useMainStore = defineStore('main', {
 		},
 		async fetchNavigationContent() {
 			const data = await useSanityData({query: navQuery})
-			// console.log("Site Navigation Data", data[0])
 			this.siteNav = data[0]
-			// console.log("Site Navigation", this.siteNav)
-			// this.menu.products['info'] = this.siteNav.menuesGroup[0]
-			// this.menu.solutions['info'] = this.siteNav.menuesGroup[1]
-			// this.menu.pricing['info'] = this.siteNav.menuesGroup[2]
-			// this.menu.resources['info'] = this.siteNav.menuesGroup[3]
+			const groups = this.siteNav.menuesGroup ?? []
+			const findGroup = slug => groups.find(group => group?.slug === slug)
 
-			this.menu.products = { open: false, ...this.siteNav.menuesGroup[0] }
-			this.menu.solutions = { open: false, ...this.siteNav.menuesGroup[1] }
-			this.menu.pricing = { open: false, ...this.siteNav.menuesGroup[2] }
-			this.menu.resources = { open: false, ...this.siteNav.menuesGroup[3] }
+			this.menu.products = { open: false, ...findGroup('#products') }
+			this.menu.solutions = { open: false, ...findGroup('solutions') }
+			this.menu.pricing = { open: false, ...findGroup('precios') }
+			this.menu.resources = { open: false, ...findGroup('resources') }
 			this.menu.showDemoAction = this.siteNav.showDemoAction ?? false
 			this.menu.showAccessAction = this.siteNav.showAccessAction ?? false
 			this.menu.showCallToAction = this.siteNav.showCallToAction ?? false

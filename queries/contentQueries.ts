@@ -136,6 +136,7 @@ export const navQuery = groq`
 			linkText
 		},
 		menuesGroup[]->{
+			"slug": slug.current,
 			order,
 			title,
             isMega,
