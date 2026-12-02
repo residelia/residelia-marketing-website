@@ -274,7 +274,21 @@ export default defineNuxtConfig({
     prerender: {
       routes: nitroRoutes,
       crawlLinks: true,
+      // El hook distingue los 404 de los fallos que deben bloquear la publicación.
       failOnError: false,
+    },
+    hooks: {
+      'prerender:done': ({ failedRoutes }) => {
+        const unexpectedFailures = failedRoutes.filter(({ route, error }) => {
+          if (error?.statusCode === 404) return false;
+          // La traducción de /en/market ya falla en los builds publicados.
+          return route !== '/en/market' || error?.statusCode !== 500;
+        });
+        if (unexpectedFailures.length) {
+          const routes = unexpectedFailures.map(({ route, error }) => `${route} (${error?.statusCode ?? 'error'})`);
+          throw new Error(`No se puede publicar: falló el prerenderizado de ${routes.join(', ')}`);
+        }
+      },
     },
   },
 

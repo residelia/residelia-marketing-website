@@ -32,6 +32,7 @@ const mainStore = useMainStore()
 
 const data = await useSanityData({
   query: pageQuery,
+  notFoundIfEmpty: true,
   params: {
     slug: route.path.startsWith(`/${locale.value}`) ? route.path.slice(`/${locale.value}`.length) || '/' : route.path,
     language: locale.value

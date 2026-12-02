@@ -33,8 +33,9 @@ const runtimeConfig = useRuntimeConfig();
 // console.log(route.fullPath.startsWith(`/${locale.value}`) ? route.fullPath.slice(`/${locale.value}`.length) || '/' : route.fullPath)
 const data = await useSanityData({
     query: pageQuery,
+    notFoundIfEmpty: true,
     params: {
-      slug: route.fullPath.startsWith(`/${locale.value}`) ? route.fullPath.slice(`/${locale.value}`.length) || '/' : route.fullPath,
+      slug: route.path.startsWith(`/${locale.value}`) ? route.path.slice(`/${locale.value}`.length) || '/' : route.path,
       // slug: route.params.segment,
       language: locale.value
     }

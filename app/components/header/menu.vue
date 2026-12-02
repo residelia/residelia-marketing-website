@@ -15,7 +15,7 @@
             <nav class="wsmenu clearfix">
                 <ul class="wsmenu-list nav-theme">
                     <!-- PRODUCTOS -->
-                    <li class="mg_link" aria-haspopup="true" :class="{ open: state.isOpen[0] }" @mouseenter="state.isOpen[0] = true" @mouseleave="state.isOpen[0] = false">
+                    <li v-if="mainStore.menu.products.title" class="mg_link" aria-haspopup="true" :class="{ open: state.isOpen[0] }" @mouseenter="state.isOpen[0] = true" @mouseleave="state.isOpen[0] = false">
                         <span class="wsmenu-click" @click="toggle(0)"><i class="wsmenu-arrow"></i></span>
                         <NuxtLink to="#" class="h-link" v-follow >{{ mainStore.menu.products.title.find(l => l._key === locale).value }} <span class="wsarrow"></span></NuxtLink>
                         <div v-show="state.isOpen[0]" class="wsmegamenu w-75 clearfix">
@@ -42,7 +42,7 @@
                     <!-- END PRODUCTOS -->
 
                     <!-- SOLUCIONES -->
-                    <li aria-haspopup="true" class="mg_link" :class="{ open: state.isOpen[1] }" @mouseenter="state.isOpen[1] = true" @mouseleave="state.isOpen[1] = false">
+                    <li v-if="mainStore.menu.solutions.title" aria-haspopup="true" class="mg_link" :class="{ open: state.isOpen[1] }" @mouseenter="state.isOpen[1] = true" @mouseleave="state.isOpen[1] = false">
                         <span class="wsmenu-click" @click="toggle(1)"><i class="wsmenu-arrow"></i></span>
                         <NuxtLink to="#" class="h-link" v-follow >{{ mainStore.menu.solutions.title.find(l => l._key === locale).value }} <span class="wsarrow"></span></NuxtLink>
                         <div v-show="state.isOpen[1]" class="wsmegamenu w-75 clearfix">
@@ -71,13 +71,9 @@
                     <!-- END SOLUCIONES -->
 
                     <!-- PRECIOS -->
-                    <li class="nl-simple" aria-haspopup="true">
-                        <template v-if="route.path.includes('/estate-leads')">
-                            <NuxtLink to="https://estateleads.residelia.com/precios" class="h-link" target='_blank'  v-follow external>{{ mainStore.menu.pricing.title.find(l => l._key === locale).value }}</NuxtLink>
-                        </template>
-                        <template v-else>
-                            <NuxtLink :to="$localePath(mainStore.menu.pricing.menuLink.link.slug.find(l => l._key === locale).value.current)" class="h-link" v-follow >{{ mainStore.menu.pricing.title.find(l => l._key === locale).value }}</NuxtLink>
-                        </template>
+                    <li v-if="pricingLabel && (isEstateLeads || pricingSlug)" class="nl-simple" aria-haspopup="true">
+                        <NuxtLink v-if="isEstateLeads" to="https://estateleads.residelia.com/precios" class="h-link" target="_blank" v-follow external>{{ pricingLabel }}</NuxtLink>
+                        <NuxtLink v-else :to="$localePath(pricingSlug)" class="h-link" v-follow>{{ pricingLabel }}</NuxtLink>
                     </li>
 
                     <!-- RECURSOS -->
@@ -200,7 +196,7 @@
 
 
 <script setup>
-import { ref, reactive } from 'vue';
+import { computed, reactive } from 'vue';
 import { useMainStore } from '../../../stores/mainStore';
 
 
@@ -213,6 +209,13 @@ const mainStore = useMainStore()
 const route = useRoute()
 const { locale } = useI18n()
 const { trackEvent } = useTracking()
+
+const isEstateLeads = computed(() => route.path.includes('/estate-leads'))
+const pricingLabel = computed(() => mainStore.menu.pricing.title?.find(item => item._key === locale.value)?.value)
+const pricingSlug = computed(() => {
+    const slugs = mainStore.menu.pricing.menuLink?.link?.slug
+    return Array.isArray(slugs) ? slugs.find(item => item._key === locale.value)?.value?.current : undefined
+})
 
 function handleClick(eventName, buttonId) {
   const params = {

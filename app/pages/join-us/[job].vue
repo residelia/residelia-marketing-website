@@ -23,6 +23,7 @@ const jobsStore = useJobsStore()
 
 const data = await useSanityData({
     query: singleJobQuery,
+    notFoundIfEmpty: true,
     params: {
         slug: route.path.startsWith(`/${locale.value}`) ? route.path.slice(`/${locale.value}`.length) || '/' : route.path,
         language: locale.value
