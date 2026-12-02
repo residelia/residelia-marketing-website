@@ -71,13 +71,9 @@
                     <!-- END SOLUCIONES -->
 
                     <!-- PRECIOS -->
-                    <li class="nl-simple" aria-haspopup="true">
-                        <template v-if="route.path.includes('/estate-leads')">
-                            <NuxtLink to="https://estateleads.residelia.com/precios" class="h-link" target='_blank'  v-follow external>{{ mainStore.menu.pricing.title.find(l => l._key === locale).value }}</NuxtLink>
-                        </template>
-                        <template v-else>
-                            <NuxtLink :to="$localePath(mainStore.menu.pricing.menuLink.link.slug.find(l => l._key === locale).value.current)" class="h-link" v-follow >{{ mainStore.menu.pricing.title.find(l => l._key === locale).value }}</NuxtLink>
-                        </template>
+                    <li v-if="pricingLabel && (isEstateLeads || pricingSlug)" class="nl-simple" aria-haspopup="true">
+                        <NuxtLink v-if="isEstateLeads" to="https://estateleads.residelia.com/precios" class="h-link" target="_blank" v-follow external>{{ pricingLabel }}</NuxtLink>
+                        <NuxtLink v-else :to="$localePath(pricingSlug)" class="h-link" v-follow>{{ pricingLabel }}</NuxtLink>
                     </li>
 
                     <!-- RECURSOS -->
@@ -200,7 +196,7 @@
 
 
 <script setup>
-import { ref, reactive } from 'vue';
+import { computed, reactive } from 'vue';
 import { useMainStore } from '../../../stores/mainStore';
 
 
@@ -213,6 +209,13 @@ const mainStore = useMainStore()
 const route = useRoute()
 const { locale } = useI18n()
 const { trackEvent } = useTracking()
+
+const isEstateLeads = computed(() => route.path.includes('/estate-leads'))
+const pricingLabel = computed(() => mainStore.menu.pricing.title?.find(item => item._key === locale.value)?.value)
+const pricingSlug = computed(() => {
+    const slugs = mainStore.menu.pricing.menuLink?.link?.slug
+    return Array.isArray(slugs) ? slugs.find(item => item._key === locale.value)?.value?.current : undefined
+})
 
 function handleClick(eventName, buttonId) {
   const params = {

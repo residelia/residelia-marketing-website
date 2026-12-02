@@ -5,7 +5,17 @@ composable for loading and previewing data from sanity
 import { createClient } from "@sanity/client";
 import { useMainStore } from "../../stores/mainStore";
 
-export default async function ({ query, params = {}, livePreview = false }: { query: string; params?: Record<string, unknown>; livePreview?: boolean }) {
+export default async function ({
+  query,
+  params = {},
+  livePreview = false,
+  notFoundIfEmpty = false,
+}: {
+  query: string;
+  params?: Record<string, unknown>;
+  livePreview?: boolean;
+  notFoundIfEmpty?: boolean;
+}) {
   const mainStore = useMainStore();
   const config = useRuntimeConfig();
 
@@ -35,6 +45,10 @@ export default async function ({ query, params = {}, livePreview = false }: { qu
 
   if (error.value) {
     throw new Error((error.value as Error)?.message || 'Sanity fetch error');
+  }
+
+  if (notFoundIfEmpty && Array.isArray(data.value) && data.value.length === 0) {
+    throw createError({ statusCode: 404, statusMessage: 'Page not found', fatal: true });
   }
 
   // Return raw data (not a ref) to preserve backward compatibility with callers using data[0]

@@ -31,6 +31,7 @@ useBodyClass().value = `${headerColor} scheme-residelia`
 
 const data = await useSanityData({
   query: pageQuery,
+  notFoundIfEmpty: true,
   params: {
       slug: route.path.startsWith(`/${locale.value}/`) ? route.path.slice(`/${locale.value}`.length) || '/' : route.path,
       // slug: route.params.product,

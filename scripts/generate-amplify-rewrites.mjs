@@ -2,15 +2,15 @@
  * generate-amplify-rewrites.mjs
  *
  * Escanea el output estático generado por `nuxt generate` (.amplify-hosting/static/)
- * y actualiza automáticamente las reglas de rewrite de AWS Amplify via CLI.
+ * y actualiza las reglas compartidas de Amplify solo desde la rama production.
  *
  * Ejecutar DESPUÉS de `nuxt generate`.
  * Uso: node scripts/generate-amplify-rewrites.mjs
  *
- * Requiere: AMPLIFY_APP_ID como variable de entorno (configurar en Amplify Console > App settings > Environment variables).
+ * La rama production requiere AMPLIFY_APP_ID en el entorno de Amplify.
  */
 
-import { execSync } from 'child_process'
+import { execFileSync } from 'node:child_process'
 import fs from 'fs'
 import path from 'path'
 
@@ -50,6 +50,10 @@ function findIndexHtmlRoutes(dir, base = '') {
 const routes = findIndexHtmlRoutes(staticDir)
 console.log(`📄 ${routes.length} rutas encontradas en ${staticDir}`)
 
+const rootRewrite = fs.existsSync(path.join(staticDir, 'index.html'))
+  ? [{ source: '/', target: '/index.html', status: '200' }]
+  : []
+
 // 301 redirects: blog -> blog.residelia.com (deben ir PRIMERO)
 const blogRedirects = [
   { source: '/blog',        target: 'https://blog.residelia.com/',       status: '301' },
@@ -66,48 +70,46 @@ const universityRedirects = [
   { source: '/en/university/<*>', target: 'https://academy.residelia.com/en/<*>', status: '301' },
 ]
 
-// Generar reglas Amplify: 301 redirects primero, raíz explícita, rutas por slug, catch-all al final
 const rules = [
   ...blogRedirects,
   ...universityRedirects,
-  // Regla explícita para la raíz (findIndexHtmlRoutes no la detecta al ser el dir raíz)
-  { source: '/', target: '/index.html', status: '200' },
-  ...routes.map(route => ({
-    source: route,
-    target: `${route}/index.html`,
-    status: '200',
-  })),
+  ...rootRewrite,
+  ...routes.flatMap(route => [
+    { source: `${route}/`, target: route, status: '301' },
+    { source: route, target: `${route}/index.html`, status: '200' },
+  ]),
   // Safety net: rutas sin extensión no prerendered.
   // Regex excluye assets estáticos con extensión (.css, .js, .png…).
   { source: '</^[^.]+$/>', target: '/[*]/index.html', status: '200' },
 ]
 
-const appId = process.env.AMPLIFY_APP_ID
-
-if (!appId) {
-  // Fuera del entorno de Amplify: guardar para inspección manual
+const branch = process.env.AWS_BRANCH
+if (!branch) {
   const outFile = 'amplify-rewrites.json'
   fs.writeFileSync(outFile, JSON.stringify(rules, null, 2))
-  console.warn(`⚠️  AMPLIFY_APP_ID no definido — reglas volcadas en ${outFile} (${rules.length} reglas)`)
+  console.log(`📄 ${rules.length} reglas guardadas en ${outFile}`)
   process.exit(0)
 }
 
-// Serializar y escapar las comillas simples para el shell
-const rulesJson = JSON.stringify(rules).replace(/'/g, "'\\''")
+if (branch !== 'production') {
+  console.log(`ℹ️  La rama ${branch} comparte las reglas publicadas por production.`)
+  process.exit(0)
+}
+
+const appId = process.env.AMPLIFY_APP_ID
+if (!appId) {
+  console.error('❌ AMPLIFY_APP_ID es necesario para publicar las reglas de production.')
+  process.exit(1)
+}
 
 try {
-  execSync(
-    `aws amplify update-app --app-id "${appId}" --custom-rules '${rulesJson}'`,
-    { stdio: 'inherit' }
+  execFileSync(
+    'aws',
+    ['amplify', 'update-app', '--app-id', appId, '--custom-rules', JSON.stringify(rules)],
+    { stdio: ['ignore', 'ignore', 'inherit'] },
   )
   console.log(`✅ ${rules.length} reglas de rewrite actualizadas en Amplify (app: ${appId})`)
-} catch (err) {
-  console.warn('⚠️  Error al actualizar las reglas en Amplify:', err.message)
-  console.warn('   El rol de CodeBuild puede no tener el permiso amplify:UpdateApp.')
-  // Fallback: guardar para aplicación manual
-  const outFile = 'amplify-rewrites.json'
-  fs.writeFileSync(outFile, JSON.stringify(rules, null, 2))
-  console.log(`   Reglas guardadas en ${outFile} para aplicación manual.`)
-  // No fallar el build — el sitio ya está desplegado correctamente
-  process.exit(0)
+} catch {
+  console.error('❌ No se pudieron actualizar las reglas de Amplify. Se cancela el despliegue.')
+  process.exit(1)
 }

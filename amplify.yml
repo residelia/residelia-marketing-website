@@ -4,7 +4,7 @@ frontend:
     preBuild:
       commands:
         - nvm install 22 && nvm use 22
-        - rm -rf .nuxt .output node_modules yarn.lock
+        - rm -rf .nuxt .output .amplify-hosting node_modules yarn.lock
         - yarn cache clean
         - yarn install
     build:
